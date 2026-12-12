@@ -73,6 +73,13 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(self.phone.sent, queue()['days'][0]['items'])
         self.assertEqual(set(self.backend.data['items'].values()), {'sent'})
 
+    def test_hosted_canary_replay_leaves_the_queue_untouched(self):
+        self.assertEqual(dispatch.canary(self.ledger, self.phone, '12345'), 1)
+        self.assertEqual(dispatch.canary(self.ledger, self.phone, '12345'), 0)
+        self.assertEqual(len(self.phone.sent), 1)
+        self.assertEqual(len(self.ledger.read()[0]['items']), 1)
+        self.assertEqual(self.run_day(), 2)
+
     def test_same_chat_pacing_between_sends(self):
         self.run_day()
         self.sleep.assert_called_once_with(1.1)

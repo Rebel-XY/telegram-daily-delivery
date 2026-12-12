@@ -17,3 +17,5 @@ Manual dispatch defaults to a network-free dry run. Every manual dispatch uses s
 Run `python3 -m unittest discover -s . -p 'test_*.py'` from this directory. Deployment verification should include a hosted dry run, an explicitly requested hosted preview and a rerun showing zero newly sent items. Confirm scheduled invocation separately; manual success does not establish recurring arrival.
 
 Standard public runners are [free independently of included compute usage](https://docs.github.com/en/billing/concepts/product-billing/github-actions). Public schedules can be [disabled after 60 days without repository activity](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule). [Secret limits](https://docs.github.com/en/actions/reference/security/secrets) and [Telegram video delivery](https://core.telegram.org/bots/api#sendvideo) are documented by their providers.
+
+The manual **Telegram delivery canary** workflow checks the configured private destination and sends one short test message without reading the queue. Re-running the same workflow run verifies the existing receipt and sends zero additional messages.

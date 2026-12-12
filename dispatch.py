@@ -3,6 +3,7 @@
 import argparse
 import base64
 from datetime import date, datetime
+from hashlib import sha256
 import json
 import os
 import re
@@ -181,13 +182,36 @@ def deliver(queue, selected_date, ledger, telegram, preview=False):
     return sent
 
 
+def canary(ledger, telegram, run_id):
+    if not re.fullmatch(r'[0-9]{1,24}', run_id):
+        raise DeliveryError('Hosted run ID required for a live delivery check.')
+    # Keep canary receipts compatible with the existing opaque ledger format.
+    queue_id = sha256(f'private-delivery-canary:{run_id}'.encode('ascii')).hexdigest()[:32]
+    key = f'{queue_id}/1970-01-01/preview/0'
+    telegram.check_private()
+    if not ledger.reserve(key):
+        return 0
+    telegram.send({'method': 'sendMessage', 'text': f'Daily Delivery live check · {run_id}'})
+    ledger.confirm(key)
+    return 1
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--date', default='')
     parser.add_argument('--preview', action='store_true')
     parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--canary', action='store_true')
     args = parser.parse_args()
     try:
+        if args.canary:
+            if args.date or args.preview or args.dry_run:
+                raise DeliveryError('Live delivery check must run by itself.')
+            ledger = Ledger(os.environ.get('GITHUB_REPOSITORY', ''), os.environ.get('GITHUB_TOKEN', ''))
+            telegram = Telegram(os.environ.get('TELEGRAM_BOT_TOKEN', ''), os.environ.get('TELEGRAM_CHAT_ID', ''))
+            count = canary(ledger, telegram, os.environ.get('GITHUB_RUN_ID', ''))
+            print(f'Live delivery check: {count} newly confirmed items.')
+            return 0
         queue = validate_queue(json.loads(os.environ.get('QUEUE_JSON', '')))
         now = datetime.now(ZoneInfo(queue['timezone']))
         selected_date = args.date or now.date().isoformat()
