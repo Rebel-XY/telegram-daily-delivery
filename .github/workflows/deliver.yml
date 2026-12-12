@@ -1,8 +1,10 @@
 name: Daily private delivery
 on:
   schedule:
-    - cron: '30 16 * * *'
-    - cron: '0 17 * * *'
+    - cron: '30 17 * * *'
+      timezone: Europe/Berlin
+    - cron: '7 18 * * *'
+      timezone: Europe/Berlin
   workflow_dispatch:
     inputs:
       date:
@@ -39,10 +41,14 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PREVIEW_DATE: ${{ inputs.date }}
           DRY_RUN: ${{ inputs.dry_run }}
+          TRIGGER_CRON: ${{ github.event.schedule }}
         shell: bash
         run: |
           set -euo pipefail
           args=()
+          if [[ "$EVENT_NAME" == "schedule" ]]; then
+            echo "Scheduled trigger: $TRIGGER_CRON"
+          fi
           if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
             args+=(--preview)
             if [[ -n "$PREVIEW_DATE" ]]; then args+=(--date "$PREVIEW_DATE"); fi

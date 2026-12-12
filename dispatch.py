@@ -194,7 +194,7 @@ def main():
         if args.date and not args.preview:
             raise DeliveryError('Explicit dates require preview mode.')
         if not args.preview and (now.hour, now.minute) < (17, 30):
-            print('Before delivery window; nothing sent.')
+            print(f'Before delivery window (Berlin time {now:%Y-%m-%d %H:%M %Z}); nothing sent.')
             return 0
         matching = next((d for d in queue['days'] if d['date'] == selected_date), None)
         if matching is None:
